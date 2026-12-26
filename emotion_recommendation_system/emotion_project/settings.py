@@ -14,9 +14,17 @@ ALLOWED_HOSTS = [
     h.strip() for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,.vercel.app').split(',') if h.strip()
 ]
 
+# Always allow Vercel deployment hosts even if ALLOWED_HOSTS is explicitly set in the dashboard
+for _vercel_host in ('.vercel.app', 'emotionrecommendationsystem.vercel.app', os.getenv('VERCEL_URL', '').strip()):
+    if _vercel_host and _vercel_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_vercel_host)
+
 CSRF_TRUSTED_ORIGINS = [
     o.strip() for o in os.getenv('CSRF_TRUSTED_ORIGINS', 'https://*.vercel.app').split(',') if o.strip()
 ]
+for _vercel_origin in ('https://*.vercel.app', 'https://emotionrecommendationsystem.vercel.app'):
+    if _vercel_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_vercel_origin)
 
 # Security hardening (enforced strictly when DEBUG=False)
 SECURE_CONTENT_TYPE_NOSNIFF = True
