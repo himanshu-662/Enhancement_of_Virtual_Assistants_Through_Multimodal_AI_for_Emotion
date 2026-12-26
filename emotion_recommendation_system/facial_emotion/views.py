@@ -3,8 +3,6 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 import json
 import base64
-import cv2
-import numpy as np
 import traceback
 
 from .models import FacialEmotionCapture, FacialEmotionSession
@@ -47,6 +45,16 @@ def detect_emotion_api(request):
         
         print(f"Image data length: {len(image_data)}")
         
+        # Lazy-import OpenCV/NumPy so slim web-only deployments still boot cleanly
+        try:
+            import cv2
+            import numpy as np
+        except ImportError:
+            return JsonResponse({
+                'success': False,
+                'message': 'Local facial ML libraries (opencv/numpy) are not installed in this deployment. Run via Docker or install requirements-ml.txt.'
+            }, status=503)
+
         # Decode image
         image_data = image_data.split(',')[1] if ',' in image_data else image_data
         image_bytes = base64.b64decode(image_data)
