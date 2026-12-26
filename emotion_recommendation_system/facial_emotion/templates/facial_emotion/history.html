@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Facial History — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Optical logs</span>
+        <h1 class="page-title">Facial Emotion History</h1>
+        <p class="page-subtitle">Your 50 most recent webcam detections.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'facial_emotion:detect' %}" class="btn btn-primary btn-sm">New capture</a>
+        <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary btn-sm">Dashboard</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                    <th>Session</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for capture in captures %}
+                <tr>
+                    <td class="mono small text-muted">{{ capture.captured_at|date:"Y-m-d H:i:s" }}</td>
+                    <td><span class="emotion-badge emotion-{{ capture.detected_emotion }}">{{ capture.detected_emotion }}</span></td>
+                    <td class="mono small">{{ capture.confidence_score|floatformat:1 }}%</td>
+                    <td class="mono small text-muted">{{ capture.session.session_id|truncatechars:10 }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">No facial captures yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

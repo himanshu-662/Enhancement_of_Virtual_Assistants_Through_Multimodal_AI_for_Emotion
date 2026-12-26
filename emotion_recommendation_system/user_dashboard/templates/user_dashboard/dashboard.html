@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EmotionReco{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Your space</span>
+        <h1 class="page-title">Good to see you, {{ request.user.username }}</h1>
+        <p class="page-subtitle">Here's a look at your recent check-ins and a few things that might help.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'user_dashboard:check_in' %}" class="btn btn-primary btn-sm">Joint check-in</a>
+        <a href="{% url 'assistant:chat' %}" class="btn btn-secondary btn-sm">Assistant</a>
+        <a href="{% url 'user_dashboard:export_csv' %}" class="btn btn-secondary btn-sm">Export CSV</a>
+    </div>
+</div>
+
+{% if wellness_alert %}
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <span>{{ wellness_alert.message }} ({{ wellness_alert.negative_share }}% heavy moods over 7 days.)</span>
+    <a href="{% url 'assistant:chat' %}" class="btn btn-secondary btn-sm">Talk to assistant</a>
+</div>
+{% endif %}
+
+<!-- Unified hairline metric strip -->
+<div class="metric-strip">
+    <div class="metric-cell">
+        <span class="metric-label">Facial scans</span>
+        <span class="metric-value is-mono">{{ facial_count }}</span>
+        <span class="metric-meta">DeepFace</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Voice analyses</span>
+        <span class="metric-value is-mono">{{ voice_count }}</span>
+        <span class="metric-meta">wav2vec2</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Dominant emotion</span>
+        <span class="metric-value">{{ dominant_emotion }}</span>
+        <span class="metric-meta">All-time mode</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Avg confidence</span>
+        <span class="metric-value is-mono">{{ avg_confidence }}%</span>
+        <span class="metric-meta">Combined mean</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="card">
+            <div class="card-header">
+                <span>7-day activity</span>
+                <span class="text-muted">Facial vs. voice</span>
+            </div>
+            <div class="card-body">
+                {% if recent_activity %}
+                    <div style="height: 240px;">
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0 py-4 text-center">No activity recorded in the last 7 days.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Matched recommendations</span>
+                <a href="{% url 'recommendations:list' %}" class="mono small text-muted text-decoration-none">View all &rarr;</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recommendations %}
+                    <div class="list-group list-group-flush">
+                        {% for rec in recommendations %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="fw-semibold">{{ rec.item.title }}</span>
+                                        <span class="badge bg-secondary">{{ rec.item.category }}</span>
+                                    </div>
+                                    <p class="text-muted small mb-0">{{ rec.item.description|truncatewords:22 }}</p>
+                                </div>
+                                <a href="{% url 'recommendations:open' rec.id %}" class="btn btn-outline-dark btn-sm flex-shrink-0" target="_blank" rel="noopener">Open</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center">
+                        <p class="text-muted small mb-3">No matched items yet. Run a facial or voice check to populate recommendations.</p>
+                        <a href="{% url 'facial_emotion:detect' %}" class="btn btn-primary btn-sm">Start detection</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="card">
+            <div class="card-header">
+                <span>Fused mood (7 days)</span>
+            </div>
+            <div class="card-body">
+                {% if fused_breakdown %}
+                    {% for item in fused_breakdown %}
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-capitalize">{{ item.emotion }}</span>
+                            <span class="text-muted">{{ item.percent }}%</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" style="width: {{ item.percent }}%"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small mb-0 text-center">No fused data yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Emotion distribution</span>
+            </div>
+            <div class="card-body">
+                {% if total_detections > 0 %}
+                    <div style="height: 230px;">
+                        <canvas id="emotionChart"></canvas>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0 py-4 text-center">No detections logged yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Quick access</span>
+            </div>
+            <div>
+                <a href="{% url 'facial_emotion:detect' %}" class="action-row">
+                    <div>
+                        <div class="action-title">Facial detection</div>
+                        <div class="action-meta">Webcam frame capture</div>
+                    </div>
+                    <span class="mono">&rarr;</span>
+                </a>
+                <a href="{% url 'voice_emotion:analyze' %}" class="action-row">
+                    <div>
+                        <div class="action-title">Voice analysis</div>
+                        <div class="action-meta">Mic record or audio upload</div>
+                    </div>
+                    <span class="mono">&rarr;</span>
+                </a>
+                <a href="{% url 'user_dashboard:emotions' %}" class="action-row">
+                    <div>
+                        <div class="action-title">Full history</div>
+                        <div class="action-meta">Filter facial and voice logs</div>
+                    </div>
+                    <span class="mono">&rarr;</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Recent readings</span>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_emotions %}
+                    <div class="list-group list-group-flush">
+                        {% for emotion in recent_emotions|slice:":5" %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-secondary">{{ emotion.type }}</span>
+                                    <span class="emotion-badge emotion-{{ emotion.emotion }}">{{ emotion.emotion }}</span>
+                                </div>
+                                <span class="mono small text-muted">{{ emotion.confidence|floatformat:0 }}%</span>
+                            </div>
+                            <div class="progress">
+                                <div class="progress-bar" style="width: {{ emotion.confidence }}%"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="card-footer text-center">
+                        <a href="{% url 'user_dashboard:emotions' %}" class="mono small text-uppercase">View all logs</a>
+                    </div>
+                {% else %}
+                    <p class="text-muted small mb-0 p-4 text-center">No recent activity.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#7b8087';
+
+const editorialPalette = [
+    '#2f6f5e', '#d4a13e', '#5b82a6', '#c46b6b',
+    '#8c73a8', '#7fa162', '#d68956', '#a7a49c'
+];
+
+const emotionCtx = document.getElementById('emotionChart');
+if (emotionCtx) {
+    const emotionLabels = {{ emotion_labels_json|safe }};
+    const emotionValues = {{ emotion_values_json|safe }};
+    if (emotionLabels && emotionLabels.length > 0) {
+        new Chart(emotionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: emotionLabels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+                datasets: [{
+                    data: emotionValues,
+                    backgroundColor: editorialPalette,
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { boxWidth: 10, padding: 12, color: '#525860' }
+                    }
+                }
+            }
+        });
+    }
+}
+
+const activityCtx = document.getElementById('activityChart');
+if (activityCtx) {
+    const activityData = {{ recent_activity|safe }};
+    if (activityData && activityData.length > 0) {
+        new Chart(activityCtx, {
+            type: 'line',
+            data: {
+                labels: activityData.map(d => d.date),
+                datasets: [{
+                    label: 'Face',
+                    data: activityData.map(d => d.facial),
+                    borderColor: '#2f6f5e',
+                    backgroundColor: 'rgba(47, 111, 94, 0.1)',
+                    tension: 0.3,
+                    fill: true,
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#2f6f5e'
+                }, {
+                    label: 'Voice',
+                    data: activityData.map(d => d.voice),
+                    borderColor: '#d4a13e',
+                    backgroundColor: 'rgba(212, 161, 62, 0.1)',
+                    tension: 0.3,
+                    fill: true,
+                    borderWidth: 2,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#d4a13e'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top', align: 'end', labels: { boxWidth: 12, color: '#525860' } }
+                },
+                scales: {
+                    x: { grid: { display: false }, ticks: { color: '#7b8087' } },
+                    y: { beginAtZero: true, ticks: { stepSize: 1, color: '#7b8087' }, grid: { color: '#f0eee8' } }
+                }
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

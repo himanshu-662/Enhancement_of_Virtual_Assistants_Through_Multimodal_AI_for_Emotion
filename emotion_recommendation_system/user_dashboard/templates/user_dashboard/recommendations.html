@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}My Recommendations — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Matched resources</span>
+        <h1 class="page-title">My Recommendations</h1>
+        <p class="page-subtitle">{{ total_recommendations }} total matches saved.</p>
+    </div>
+    <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary btn-sm">Dashboard</a>
+</div>
+
+<div class="row g-4">
+    {% for rec in recommendations %}
+    <div class="col-md-6">
+        <div class="card h-100 d-flex flex-column">
+            <div class="card-header">
+                <span>{{ rec.item.category }}</span>
+                <span class="emotion-badge emotion-{{ rec.emotion_context }}">{{ rec.emotion_context }}</span>
+            </div>
+            <div class="card-body flex-grow-1">
+                <h5 class="mb-2">{{ rec.item.title }}</h5>
+                <p class="text-muted small mb-0">{{ rec.item.description }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                <a href="{{ rec.item.content_url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open</a>
+                <span class="mono small text-muted">{{ rec.recommended_at|date:"Y-m-d" }}</span>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info mb-0">No recommendations yet. Run a facial or voice check to get matches.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

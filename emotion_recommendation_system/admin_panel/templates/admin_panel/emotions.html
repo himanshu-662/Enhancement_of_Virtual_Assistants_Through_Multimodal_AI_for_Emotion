@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Detection Logs — EmotionReco Admin{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1 class="page-title">Emotion Reports</h1>
+        <p class="page-subtitle">Latest facial and voice readings across all accounts.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'admin_panel:export_csv' %}" class="btn btn-primary btn-sm">Export CSV</a>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary btn-sm">Overview</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <span>Facial emotions</span>
+        <span class="text-muted">Latest 100</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                    <th>Captured at</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emotion in facial_emotions %}
+                <tr>
+                    <td class="fw-medium">{{ emotion.user.username }}</td>
+                    <td><span class="emotion-badge emotion-{{ emotion.detected_emotion }}">{{ emotion.detected_emotion }}</span></td>
+                    <td class="mono small">{{ emotion.confidence_score|floatformat:1 }}%</td>
+                    <td class="mono small text-muted">{{ emotion.captured_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">No facial captures recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Voice emotions</span>
+        <span class="text-muted">Latest 100</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                    <th>Analyzed at</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emotion in voice_emotions %}
+                <tr>
+                    <td class="fw-medium">{{ emotion.user.username }}</td>
+                    <td><span class="emotion-badge emotion-{{ emotion.detected_emotion }}">{{ emotion.detected_emotion }}</span></td>
+                    <td class="mono small">{{ emotion.confidence_score|floatformat:1 }}%</td>
+                    <td class="mono small text-muted">{{ emotion.analyzed_at|date:"Y-m-d H:i" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">No voice analyses recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

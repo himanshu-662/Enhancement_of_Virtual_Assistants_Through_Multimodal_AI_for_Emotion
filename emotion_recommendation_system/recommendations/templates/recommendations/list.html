@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Recommendations — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Matched resources</span>
+        <h1 class="page-title">Recommendations</h1>
+        <p class="page-subtitle">Resources ranked by your recent facial and voice emotion logs.</p>
+    </div>
+    <a href="{% url 'recommendations:history' %}" class="btn btn-secondary btn-sm">History</a>
+</div>
+
+<div class="row g-4">
+    {% for rec in recommendations %}
+    <div class="col-md-6 col-lg-4">
+        <div class="card h-100 d-flex flex-column">
+            <div class="card-header">
+                <span>{{ rec.item.category }}</span>
+                <span class="text-muted">{{ rec.emotion_context }}</span>
+            </div>
+            <div class="card-body flex-grow-1">
+                <h5 class="mb-2">{{ rec.item.title }}</h5>
+                <p class="text-muted small mb-0">{{ rec.item.description }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center gap-2">
+                <a href="{% url 'recommendations:open' rec.id %}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Open</a>
+                <a href="{% url 'recommendations:feedback' rec.item.id %}" class="btn btn-secondary btn-sm">Rate</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info mb-0">
+            No recommendations yet. Record a facial or voice sample to generate matches.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

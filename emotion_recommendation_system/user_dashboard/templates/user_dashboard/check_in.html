@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% block title %}Joint Check-in — EmotionReco{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Face + voice together</span>
+        <h1 class="page-title">Joint check-in</h1>
+        <p class="page-subtitle">Capture your face and a few seconds of speech at the same time for a combined reading.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 small">
+        <span id="jointDot" class="live-dot" aria-hidden="true"></span>
+        <span id="jointStatus" class="text-muted">Ready</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header"><span>Camera &amp; microphone</span></div>
+            <div class="card-body">
+                <div class="video-stage mb-3" style="aspect-ratio: 4/3;">
+                    <video id="jointVideo" autoplay playsinline muted></video>
+                    <canvas id="jointCanvas" style="display:none;"></canvas>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="startJointBtn" class="btn btn-primary" type="button">Start 5-second check-in</button>
+                    <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary">Back to home</a>
+                </div>
+                <p id="jointHint" class="text-muted small mt-3 mb-0">
+                    When you click start, we capture one camera snapshot and record 5 seconds of your voice, then combine both readings.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        <div class="card">
+            <div class="card-header"><span>Combined result</span></div>
+            <div class="card-body">
+                <div class="small text-muted">Fused mood</div>
+                <div id="fusedEmotion" class="emotion-readout">&mdash;</div>
+                <p id="agreementNote" class="small text-secondary mb-3">Run a check-in to compare your face and voice.</p>
+                <div id="fusedBreakdown"></div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-6">
+                <div class="card h-100">
+                    <div class="card-header"><span>Face</span></div>
+                    <div class="card-body">
+                        <div id="faceValue" class="fw-semibold">&mdash;</div>
+                        <div id="faceConf" class="small text-muted">&mdash;</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="card h-100">
+                    <div class="card-header"><span>Voice</span></div>
+                    <div class="card-body">
+                        <div id="voiceValue" class="fw-semibold">&mdash;</div>
+                        <div id="voiceConf" class="small text-muted">&mdash;</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const jointVideo = document.getElementById('jointVideo');
+const jointCanvas = document.getElementById('jointCanvas');
+const startJointBtn = document.getElementById('startJointBtn');
+const jointDot = document.getElementById('jointDot');
+const jointStatus = document.getElementById('jointStatus');
+const jointHint = document.getElementById('jointHint');
+const fusedEmotion = document.getElementById('fusedEmotion');
+const agreementNote = document.getElementById('agreementNote');
+const fusedBreakdown = document.getElementById('fusedBreakdown');
+const faceValue = document.getElementById('faceValue');
+const faceConf = document.getElementById('faceConf');
+const voiceValue = document.getElementById('voiceValue');
+const voiceConf = document.getElementById('voiceConf');
+
+startJointBtn.addEventListener('click', async () => {
+    startJointBtn.disabled = true;
+    jointDot.classList.add('active');
+    jointStatus.textContent = 'Starting devices...';
+
+    let mediaStream;
+    try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        jointVideo.srcObject = mediaStream;
+        await jointVideo.play();
+
+        const audioTracks = mediaStream.getAudioTracks();
+        const audioStream = new MediaStream(audioTracks);
+        const mimeType = MediaRecorder.isTypeSupported('audio/wav') ? 'audio/wav' : 'audio/webm';
+        const recorder = new MediaRecorder(audioStream, { mimeType });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+
+        recorder.start();
+        jointStatus.textContent = 'Recording (5s)...';
+        jointHint.textContent = 'Keep facing the camera and speak naturally for 5 seconds.';
+
+        // Capture video frame partway through the recording
+        let imageData = '';
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        jointCanvas.width = jointVideo.videoWidth || 640;
+        jointCanvas.height = jointVideo.videoHeight || 480;
+        jointCanvas.getContext('2d').drawImage(jointVideo, 0, 0, jointCanvas.width, jointCanvas.height);
+        imageData = jointCanvas.toDataURL('image/jpeg', 0.85);
+
+        await new Promise((resolve) => setTimeout(resolve, 3500));
+        const blob = await new Promise((resolve) => {
+            recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+            recorder.stop();
+        });
+
+        mediaStream.getTracks().forEach(t => t.stop());
+        jointVideo.srcObject = null;
+        jointDot.classList.remove('active');
+        jointStatus.textContent = 'Analyzing...';
+
+        const formData = new FormData();
+        formData.append('image', imageData);
+        const ext = mimeType.includes('wav') ? 'wav' : 'webm';
+        formData.append('audio_file', blob, `checkin.${ext}`);
+
+        const resp = await fetch("{% url 'user_dashboard:check_in_api' %}", {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}' },
+            body: formData
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+            throw new Error(data.message || 'Check-in failed.');
+        }
+
+        fusedEmotion.textContent = data.fused_emotion.charAt(0).toUpperCase() + data.fused_emotion.slice(1);
+        agreementNote.textContent = data.agreement_note;
+
+        faceValue.textContent = data.face ? data.face.emotion : 'No reading';
+        faceConf.textContent = data.face ? `${Number(data.face.confidence).toFixed(1)}%` : '—';
+        voiceValue.textContent = data.voice ? data.voice.emotion : 'No reading';
+        voiceConf.textContent = data.voice ? `${Number(data.voice.confidence).toFixed(1)}%` : '—';
+
+        fusedBreakdown.innerHTML = Object.entries(data.fused_scores).map(([em, pct]) => `
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="text-capitalize">${em}</span>
+                    <span class="text-muted">${pct}%</span>
+                </div>
+                <div class="progress"><div class="progress-bar" style="width: ${pct}%"></div></div>
+            </div>
+        `).join('');
+
+        jointStatus.textContent = 'Done';
+        jointHint.textContent = (data.warnings && data.warnings.length)
+            ? data.warnings.join(' ')
+            : 'Saved to your history and updated your recommendations.';
+    } catch (err) {
+        if (mediaStream) mediaStream.getTracks().forEach(t => t.stop());
+        jointDot.classList.remove('active');
+        jointStatus.textContent = 'Error';
+        jointHint.textContent = err.message;
+    } finally {
+        startJointBtn.disabled = false;
+    }
+});
+</script>
+{% endblock %}

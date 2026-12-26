@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Privacy &amp; Data — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Your data</span>
+        <h1 class="page-title">Privacy &amp; export</h1>
+        <p class="page-subtitle">Download your history or remove saved audio recordings and logs at any time.</p>
+    </div>
+    <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary btn-sm">Home</a>
+</div>
+
+<div class="metric-strip">
+    <div class="metric-cell">
+        <span class="metric-label">Face check-ins</span>
+        <span class="metric-value is-mono">{{ facial_count }}</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Voice check-ins</span>
+        <span class="metric-value is-mono">{{ voice_count }}</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Saved audio files</span>
+        <span class="metric-value is-mono">{{ audio_files_count }}</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Assistant messages</span>
+        <span class="metric-value is-mono">{{ assistant_count }}</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header"><span>Export history</span></div>
+            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                <p class="small text-secondary mb-0">Download all of your face and voice emotion entries as a CSV file.</p>
+                <a href="{% url 'user_dashboard:export_csv' %}" class="btn btn-primary btn-sm align-self-start">Download CSV</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header"><span>Delete audio files</span></div>
+            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                <p class="small text-secondary mb-0">Removes your uploaded `.wav`/`.webm` recordings from disk while keeping your mood scores.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_audio">
+                    <button type="submit" class="btn btn-secondary btn-sm">Remove audio files</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-header"><span>Clear all history</span></div>
+            <div class="card-body d-flex flex-column justify-content-between gap-3">
+                <p class="small text-secondary mb-0">Permanently deletes your face scans, voice analyses, audio files, recommendations, and chat history.</p>
+                <form method="post" onsubmit="return confirm('Delete all of your personal check-ins, audio files, and chat messages?');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="clear_history">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete everything</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

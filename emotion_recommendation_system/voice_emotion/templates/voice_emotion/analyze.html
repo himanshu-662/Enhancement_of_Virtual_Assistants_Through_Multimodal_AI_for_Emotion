@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Voice Analysis — EmotionReco{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recorder-well {
+        background-color: var(--paper);
+        border: 1px solid var(--rule);
+        padding: 2rem 1.5rem;
+        text-align: center;
+    }
+    .emotion-readout {
+        font-family: var(--font-display);
+        font-size: clamp(2.1rem, 3.5vw, 2.75rem);
+        font-weight: 500;
+        line-height: 1.05;
+        color: var(--ink);
+        margin: 0.35rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Voice check-in</span>
+        <h1 class="page-title">Voice check</h1>
+        <p class="page-subtitle">Record a few seconds of your voice or upload an audio clip to read the tone.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 mono small">
+        <span id="recordingDot" class="live-dot" aria-hidden="true"></span>
+        <span id="recordingIndicator" class="text-uppercase">Ready</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Input audio</span>
+                <span class="text-muted">WAV / MP3 / M4A / OGG / WEBM &middot; max 10 MB</span>
+            </div>
+            <div class="card-body d-flex flex-column gap-4">
+                <div class="recorder-well">
+                    <span class="eyebrow d-block mb-3">Microphone recorder</span>
+                    <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                        <button id="recordBtn" class="btn btn-primary" type="button">
+                            <i class="bi bi-mic-fill me-1"></i> Record
+                        </button>
+                        <button id="stopRecordBtn" class="btn btn-danger" type="button" disabled>
+                            <i class="bi bi-stop-fill me-1"></i> Stop
+                        </button>
+                        <button id="uploadRecordedBtn" class="btn btn-dark" type="button" style="display:none;">
+                            Analyze recording
+                        </button>
+                    </div>
+                    <audio id="audioPlayback" controls style="display:none; width: 100%; max-width: 480px; margin: 0 auto;"></audio>
+                </div>
+
+                <div class="border-top pt-4" style="border-color: var(--rule) !important;">
+                    <form method="post" enctype="multipart/form-data" id="uploadForm">
+                        {% csrf_token %}
+                        <label for="audioFileInput" class="form-label">Or upload an audio file</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="file" name="audio_file" id="audioFileInput" class="form-control flex-grow-1" style="max-width: 460px;" accept=".wav,.mp3,.m4a,.ogg,.webm,audio/*" required>
+                            <button type="submit" class="btn btn-primary" id="analyzeBtn">Analyze file</button>
+                            <a href="{% url 'voice_emotion:history' %}" class="btn btn-secondary">History</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="card">
+            <div class="card-header">
+                <span>Analysis result</span>
+            </div>
+            <div class="card-body" id="voiceResultPanel">
+                <span class="eyebrow">Dominant tone</span>
+                <div id="voiceEmotionValue" class="emotion-readout">&mdash;</div>
+                <div id="voiceConfidenceValue" class="mono small text-muted">Confidence: &mdash;</div>
+                <div id="voiceBreakdown" class="mt-3"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Recording notes</span>
+            </div>
+            <div class="card-body">
+                <ol class="small text-secondary mb-0 ps-3 d-flex flex-column gap-1">
+                    <li>Aim for 3 to 5 seconds of clear speech.</li>
+                    <li>Minimize background noise when possible.</li>
+                    <li>First local request downloads model weights to <code>HF_HOME</code>.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let mediaRecorder;
+let audioChunks = [];
+let recordedBlob = null;
+
+const recordBtn = document.getElementById('recordBtn');
+const stopRecordBtn = document.getElementById('stopRecordBtn');
+const audioPlayback = document.getElementById('audioPlayback');
+const uploadRecordedBtn = document.getElementById('uploadRecordedBtn');
+const recordingIndicator = document.getElementById('recordingIndicator');
+const recordingDot = document.getElementById('recordingDot');
+const uploadForm = document.getElementById('uploadForm');
+const audioFileInput = document.getElementById('audioFileInput');
+const voiceEmotionValue = document.getElementById('voiceEmotionValue');
+const voiceConfidenceValue = document.getElementById('voiceConfidenceValue');
+const voiceBreakdown = document.getElementById('voiceBreakdown');
+
+recordBtn.addEventListener('click', async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        let options = { mimeType: 'audio/webm' };
+        if (MediaRecorder.isTypeSupported('audio/wav')) {
+            options = { mimeType: 'audio/wav' };
+        }
+
+        mediaRecorder = new MediaRecorder(stream, options);
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+                audioChunks.push(event.data);
+            }
+        };
+
+        mediaRecorder.onstop = () => {
+            const mimeType = mediaRecorder.mimeType || 'audio/webm';
+            recordedBlob = new Blob(audioChunks, { type: mimeType });
+            audioPlayback.src = URL.createObjectURL(recordedBlob);
+            audioPlayback.style.display = 'block';
+            uploadRecordedBtn.style.display = 'inline-block';
+            stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
+        recordBtn.disabled = true;
+        stopRecordBtn.disabled = false;
+        recordingDot.classList.add('active');
+        recordingIndicator.textContent = 'Recording';
+    } catch (err) {
+        alert('Microphone access denied: ' + err.message);
+    }
+});
+
+stopRecordBtn.addEventListener('click', () => {
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        recordBtn.disabled = false;
+        stopRecordBtn.disabled = true;
+        recordingDot.classList.remove('active');
+        recordingIndicator.textContent = 'Recorded';
+    }
+});
+
+uploadRecordedBtn.addEventListener('click', async () => {
+    if (!recordedBlob) {
+        return;
+    }
+
+    const ext = (recordedBlob.type || '').includes('wav') ? 'wav' : 'webm';
+    const formData = new FormData();
+    formData.append('audio_file', recordedBlob, `recorded_audio.${ext}`);
+
+    uploadRecordedBtn.disabled = true;
+    uploadRecordedBtn.textContent = 'Analyzing...';
+    recordingIndicator.textContent = 'Processing';
+
+    try {
+        const response = await fetch("{% url 'voice_emotion:analyze_api' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: formData
+        });
+
+        const result = await response.json();
+        if (response.ok && result.success) {
+            const label = result.emotion.charAt(0).toUpperCase() + result.emotion.slice(1);
+            voiceEmotionValue.textContent = label;
+            voiceEmotionValue.style.color = 'var(--accent)';
+            voiceConfidenceValue.textContent = `Confidence: ${Number(result.confidence).toFixed(1)}%`;
+
+            const entries = Object.entries(result.all_predictions || {}).sort((a, b) => b[1] - a[1]);
+            voiceBreakdown.innerHTML = entries.map(([emotion, score]) => {
+                const pct = Number(score).toFixed(1);
+                const cls = emotion === result.emotion ? 'bg-success' : 'bg-secondary';
+                return `
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between mono small">
+                            <span class="text-uppercase">${emotion}</span>
+                            <span>${pct}%</span>
+                        </div>
+                        <div class="progress mt-1">
+                            <div class="progress-bar ${cls}" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            recordingIndicator.textContent = 'Complete';
+        } else {
+            alert(result.message || 'Analysis failed. Please try again.');
+            recordingIndicator.textContent = 'Failed';
+        }
+    } catch (err) {
+        alert('Error: ' + err.message);
+        recordingIndicator.textContent = 'Error';
+    } finally {
+        uploadRecordedBtn.disabled = false;
+        uploadRecordedBtn.textContent = 'Analyze recording';
+    }
+});
+
+uploadForm.addEventListener('submit', (e) => {
+    if (!audioFileInput.files[0]) {
+        e.preventDefault();
+        alert('Select an audio file to upload.');
+        return;
+    }
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'Analyzing...';
+});
+</script>
+{% endblock %}

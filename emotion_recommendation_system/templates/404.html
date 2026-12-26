@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Page not found — EmotionReco{% endblock %}
+{% block content %}
+<div class="auth-shell text-center py-4">
+    <p class="eyebrow mb-2">404</p>
+    <h1 class="auth-title mb-2">Page not found</h1>
+    <p class="text-secondary mb-4">We couldn't find the page you were looking for.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Go home</a>
+</div>
+{% endblock %}

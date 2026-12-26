@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Rate Recommendation — EmotionReco{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="page-header">
+            <div>
+                <span class="eyebrow">Feedback</span>
+                <h1 class="page-title">Rate this item</h1>
+                <p class="page-subtitle">{{ item.title }}</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <p class="text-muted small mb-4">{{ item.description }}</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="ratingSelect" class="form-label">Rating</label>
+                        <select id="ratingSelect" name="rating" class="form-select" required>
+                            <option value="">Select a rating</option>
+                            <option value="1">1 &mdash; Poor</option>
+                            <option value="2">2 &mdash; Fair</option>
+                            <option value="3">3 &mdash; Good</option>
+                            <option value="4">4 &mdash; Very good</option>
+                            <option value="5">5 &mdash; Excellent</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label for="commentBox" class="form-label">Comment (optional)</label>
+                        <textarea id="commentBox" name="comment" class="form-control" rows="4"></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Submit</button>
+                        <a href="{% url 'recommendations:list' %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Create account — EmotionReco{% endblock %}
+{% block content %}
+<div class="auth-shell">
+    <div class="auth-header">
+        <span class="eyebrow">New profile</span>
+        <h1 class="auth-title">Create account</h1>
+        <p class="page-subtitle mb-0">Track facial expressions, vocal tone, and history.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit" class="btn btn-primary w-100 mt-2">Create account</button>
+            </form>
+        </div>
+        <div class="card-footer d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Already registered?</span>
+            <a href="{% url 'accounts:login' %}" class="mono small text-uppercase">Sign in</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

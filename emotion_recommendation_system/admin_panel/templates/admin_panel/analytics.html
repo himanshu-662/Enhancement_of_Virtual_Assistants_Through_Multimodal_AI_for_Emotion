@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}Analytics — EmotionReco Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1 class="page-title">System Analytics</h1>
+        <p class="page-subtitle">Aggregate detection volume and emotion breakdown across all users.</p>
+    </div>
+    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary btn-sm">Overview</a>
+</div>
+
+<div class="metric-strip">
+    <div class="metric-cell">
+        <span class="metric-label">Total detections</span>
+        <span class="metric-value is-mono">{{ total_detections }}</span>
+        <span class="metric-meta">Today: {{ today_detections }}</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Facial scans</span>
+        <span class="metric-value is-mono">{{ total_facial }}</span>
+        <span class="metric-meta">{{ facial_percentage }}% of total</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Voice analyses</span>
+        <span class="metric-value is-mono">{{ total_voice }}</span>
+        <span class="metric-meta">{{ voice_percentage }}% of total</span>
+    </div>
+    <div class="metric-cell">
+        <span class="metric-label">Avg confidence</span>
+        <span class="metric-value is-mono">{{ avg_confidence }}%</span>
+        <span class="metric-meta">Mean across modalities</span>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">
+                <span>30-day detection trend</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 290px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <span>Emotion share</span>
+            </div>
+            <div class="card-body">
+                <div style="height: 290px;">
+                    <canvas id="emotionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Top emotions</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Emotion</th>
+                    <th>Count</th>
+                    <th>Share</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_emotions_with_percent %}
+                <tr>
+                    <td class="mono small text-muted">#{{ forloop.counter }}</td>
+                    <td><span class="emotion-badge emotion-{{ item.emotion }}">{{ item.emotion }}</span></td>
+                    <td class="mono small">{{ item.count }}</td>
+                    <td class="mono small">{{ item.percentage }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">No emotion data recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#7b8087';
+
+const trendCtx = document.getElementById('trendChart');
+if (trendCtx) {
+    const labels = {{ trend_labels|safe }};
+    const data = {{ trend_values|safe }};
+    if (labels && labels.length > 0) {
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Check-ins',
+                    data: data,
+                    borderColor: '#2f6f5e',
+                    backgroundColor: 'rgba(47, 111, 94, 0.1)',
+                    tension: 0.3,
+                    fill: true,
+                    borderWidth: 2,
+                    pointRadius: 2,
+                    pointBackgroundColor: '#2f6f5e'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { display: false }, ticks: { maxTicksLimit: 10, color: '#7b8087' } },
+                    y: { beginAtZero: true, ticks: { color: '#7b8087' }, grid: { color: '#f0eee8' } }
+                }
+            }
+        });
+    }
+}
+
+const emotionCtx = document.getElementById('emotionChart');
+if (emotionCtx) {
+    const labels = {{ emotion_labels|safe }};
+    const data = {{ emotion_values|safe }};
+    if (labels && labels.length > 0) {
+        new Chart(emotionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: labels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+                datasets: [{
+                    data: data,
+                    backgroundColor: ['#2f6f5e', '#d4a13e', '#5b82a6', '#c46b6b', '#8c73a8', '#7fa162', '#d68956'],
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, color: '#525860' } }
+                }
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

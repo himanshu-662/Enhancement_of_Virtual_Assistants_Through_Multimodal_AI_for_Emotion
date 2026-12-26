@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Recommendation Catalog — EmotionReco Admin{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1 class="page-title">Recommendation Catalog</h1>
+        <p class="page-subtitle">{{ active_items }} active &middot; {{ inactive_items }} inactive items.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/admin/recommendations/recommendationitem/add/" class="btn btn-primary btn-sm">Add in Django Admin</a>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary btn-sm">Overview</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Target emotions</th>
+                    <th>Popularity</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td class="mono small text-muted">#{{ item.id }}</td>
+                    <td class="fw-medium">{{ item.title }}</td>
+                    <td><span class="badge bg-secondary">{{ item.category }}</span></td>
+                    <td>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for emotion in item.target_emotions %}
+                                <span class="emotion-badge emotion-{{ emotion }}">{{ emotion }}</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="mono small">{{ item.popularity_score }}</td>
+                    <td>
+                        {% if item.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No recommendation items found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

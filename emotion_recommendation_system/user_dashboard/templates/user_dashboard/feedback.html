@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}My Feedback — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">History</span>
+        <h1 class="page-title">My Feedback</h1>
+        <p class="page-subtitle">{{ total_feedback }} entries &middot; Avg rating {{ avg_rating }} / 5.</p>
+    </div>
+    <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary btn-sm">Dashboard</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Rating</th>
+                    <th>Comment</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for feedback in feedbacks %}
+                <tr>
+                    <td class="mono small text-muted">{{ feedback.created_at|date:"Y-m-d H:i" }}</td>
+                    <td class="mono small">{{ feedback.rating }} / 5</td>
+                    <td class="small">{{ feedback.comment|truncatewords:15|default:"—" }}</td>
+                    <td><span class="badge bg-secondary">{{ feedback.feedback_type }}</span></td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">No feedback submitted yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

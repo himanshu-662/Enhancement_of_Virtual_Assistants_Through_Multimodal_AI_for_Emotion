@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}EmotionReco — Check in with how you feel{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="row align-items-center g-5 py-4 py-lg-5">
+    <div class="col-lg-7">
+        <p class="eyebrow mb-2">Face &amp; voice check-ins</p>
+        <h1 class="display-serif mb-3" style="font-size: clamp(2.35rem, 4.6vw, 3.45rem); line-height: 1.1;">
+            Notice how you're doing before it builds up.
+        </h1>
+        <p class="text-secondary mb-4" style="max-width: 520px; font-size: 1.04rem;">
+            Take a quick camera scan or record a few seconds of speech. EmotionReco reads your expression and tone together, tracks patterns over time, and offers calm, practical suggestions.
+        </p>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            {% if request.user.is_authenticated %}
+                {% if request.user.is_staff or request.user.is_superuser %}
+                    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-primary btn-lg">Open overview</a>
+                {% else %}
+                    <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-primary btn-lg">Open overview</a>
+                {% endif %}
+                <a href="{% url 'user_dashboard:check_in' %}" class="btn btn-secondary btn-lg">Start check-in</a>
+            {% else %}
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">Create free account</a>
+                <a href="{% url 'accounts:login' %}" class="btn btn-secondary btn-lg">Sign in</a>
+            {% endif %}
+        </div>
+        <div class="d-flex flex-wrap gap-4 small text-muted">
+            <span><i class="bi bi-shield-check me-1"></i> Runs models locally</span>
+            <span><i class="bi bi-camera-video-off me-1"></i> Frames never stored</span>
+            <span><i class="bi bi-download me-1"></i> Export CSV anytime</span>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="home-preview-card">
+            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom" style="border-color: var(--border) !important;">
+                <div>
+                    <div class="fw-semibold">Example check-in</div>
+                    <div class="small text-muted">Face and voice together</div>
+                </div>
+                <span class="emotion-badge emotion-calm">Calm</span>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="p-3 rounded" style="background: #faf9f6; border: 1px solid var(--border);">
+                        <div class="small text-muted">Face</div>
+                        <div class="fw-semibold">Calm</div>
+                        <div class="small text-muted">71% confidence</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded" style="background: #faf9f6; border: 1px solid var(--border);">
+                        <div class="small text-muted">Voice</div>
+                        <div class="fw-semibold">Neutral</div>
+                        <div class="small text-muted">64% confidence</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small text-muted mb-1"><span>Calm</span><span>62%</span></div>
+                <div class="progress"><div class="progress-bar" style="width: 62%"></div></div>
+            </div>
+            <div class="mb-2">
+                <div class="d-flex justify-content-between small text-muted mb-1"><span>Happy</span><span>24%</span></div>
+                <div class="progress"><div class="progress-bar" style="width: 24%; background-color: #d4a13e !important;"></div></div>
+            </div>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small text-muted mb-1"><span>Neutral</span><span>14%</span></div>
+                <div class="progress"><div class="progress-bar bg-secondary" style="width: 14%"></div></div>
+            </div>
+
+            <div class="p-3 rounded small text-secondary" style="background: var(--brand-soft); color: var(--brand) !important;">
+                Suggested next step: take five quiet minutes or jot down what went well today.
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section class="landing-section">
+    <div class="mb-4">
+        <p class="eyebrow mb-1">How it works</p>
+        <h2 class="display-serif h2 mb-0">Three simple steps</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="landing-step-num">1</span>
+                    <h5 class="mb-2">Check in</h5>
+                    <p class="text-secondary small mb-0">Use your camera, record 5 seconds of speech, or run both together in a single joint check-in.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="landing-step-num">2</span>
+                    <h5 class="mb-2">See the pattern</h5>
+                    <p class="text-secondary small mb-0">Your dashboard combines recent face and voice scores over the past week so you can spot shifts early.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body p-4">
+                    <span class="landing-step-num">3</span>
+                    <h5 class="mb-2">Reset or talk it through</h5>
+                    <p class="text-secondary small mb-0">Open matched resources or chat with the assistant, which adjusts its tone to how you're feeling.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Product Overview (all modules) -->
+<section class="landing-section">
+    <div class="mb-4">
+        <p class="eyebrow mb-1">Overview</p>
+        <h2 class="display-serif h2 mb-0">Everything in one calm workspace</h2>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+            <a href="{% url 'facial_emotion:detect' %}" class="card h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <span class="landing-icon"><i class="bi bi-camera-video"></i></span>
+                    <h6 class="mb-2 text-dark">Face check</h6>
+                    <p class="text-secondary small mb-0">Real-time webcam expression readings using a local Vision Transformer with lighting balance and smoothing.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a href="{% url 'voice_emotion:analyze' %}" class="card h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <span class="landing-icon"><i class="bi bi-mic"></i></span>
+                    <h6 class="mb-2 text-dark">Voice check</h6>
+                    <p class="text-secondary small mb-0">Reads tone directly from your voice using local <code>wav2vec2</code>, with browser recording or file upload.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a href="{% url 'user_dashboard:check_in' %}" class="card h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <span class="landing-icon"><i class="bi bi-layers"></i></span>
+                    <h6 class="mb-2 text-dark">Joint fusion</h6>
+                    <p class="text-secondary small mb-0">Combines face and voice scores with confidence weighting and flags when both signals differ.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <a href="{% url 'assistant:chat' %}" class="card h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <span class="landing-icon"><i class="bi bi-chat-text"></i></span>
+                    <h6 class="mb-2 text-dark">Assistant</h6>
+                    <p class="text-secondary small mb-0">A quiet conversational space that responds with tone matched to your recent mood check-ins.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Privacy reassurance -->
+<section class="landing-section">
+    <div class="privacy-band">
+        <div class="row align-items-center g-3">
+            <div class="col-lg-8">
+                <h5 class="mb-1">Private by default</h5>
+                <p class="text-secondary small mb-0">
+                    Face and voice models run locally on this server. Camera frames are discarded after scoring, and you can export your history as CSV or delete every recording and log in one click.
+                </p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="{% url 'privacy_policy' %}" class="btn btn-secondary btn-sm">Read privacy policy</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Bottom CTA -->
+<section class="pt-4 pb-3">
+    <div class="landing-cta">
+        <h2 class="display-serif mb-2">Start your first check-in</h2>
+        <p class="text-secondary mb-4" style="max-width: 460px; margin: 0 auto;">
+            Create an account in a few seconds and see how your face and voice reflect your week.
+        </p>
+        <div class="d-flex justify-content-center flex-wrap gap-2">
+            {% if request.user.is_authenticated %}
+                <a href="{% url 'user_dashboard:check_in' %}" class="btn btn-primary btn-lg">Start check-in</a>
+                <a href="{% url 'assistant:chat' %}" class="btn btn-secondary btn-lg">Open assistant</a>
+            {% else %}
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-lg">Create free account</a>
+                <a href="{% url 'about' %}" class="btn btn-secondary btn-lg">Learn more</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

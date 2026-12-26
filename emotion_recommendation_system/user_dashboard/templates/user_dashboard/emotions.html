@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Emotion History — EmotionReco{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Combined archive</span>
+        <h1 class="page-title">My Emotion History</h1>
+        <p class="page-subtitle">{{ total_facial }} facial scans &middot; {{ total_voice }} voice analyses.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'user_dashboard:export_csv' %}" class="btn btn-primary btn-sm">Export CSV</a>
+        <a href="{% url 'user_dashboard:privacy' %}" class="btn btn-secondary btn-sm">Privacy</a>
+        <a href="{% url 'user_dashboard:dashboard' %}" class="btn btn-secondary btn-sm">Home</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <span>Facial emotions</span>
+        <a href="{% url 'facial_emotion:detect' %}" class="mono small text-muted text-decoration-none">New capture &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emotion in facial_emotions %}
+                <tr>
+                    <td class="mono small text-muted">{{ emotion.captured_at|date:"Y-m-d H:i" }}</td>
+                    <td><span class="emotion-badge emotion-{{ emotion.detected_emotion }}">{{ emotion.detected_emotion }}</span></td>
+                    <td class="mono small">{{ emotion.confidence_score|floatformat:1 }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted py-4">No facial emotion logs.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span>Voice emotions</span>
+        <a href="{% url 'voice_emotion:analyze' %}" class="mono small text-muted text-decoration-none">New analysis &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Emotion</th>
+                    <th>Confidence</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emotion in voice_emotions %}
+                <tr>
+                    <td class="mono small text-muted">{{ emotion.analyzed_at|date:"Y-m-d H:i" }}</td>
+                    <td><span class="emotion-badge emotion-{{ emotion.detected_emotion }}">{{ emotion.detected_emotion }}</span></td>
+                    <td class="mono small">{{ emotion.confidence_score|floatformat:1 }}%</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3" class="text-center text-muted py-4">No voice emotion logs.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Facial Detection — EmotionReco{% endblock %}
+
+{% block extra_css %}
+<style>
+    .video-stage {
+        background-color: #141413;
+        border: 1px solid var(--rule-strong);
+        aspect-ratio: 4 / 3;
+        position: relative;
+        overflow: hidden;
+    }
+    .video-stage video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border: none;
+    }
+    .emotion-readout {
+        font-family: var(--font-display);
+        font-size: clamp(2.25rem, 4vw, 3rem);
+        font-weight: 500;
+        line-height: 1.05;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        margin: 0.35rem 0;
+    }
+    .emotion-bar {
+        margin-bottom: 0.7rem;
+    }
+    .emotion-bar:last-child {
+        margin-bottom: 0;
+    }
+    .emotion-bar .progress {
+        height: 6px;
+        margin-top: 0.3rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Camera check-in</span>
+        <h1 class="page-title">Face check</h1>
+        <p class="page-subtitle">Turn on your camera to see how your expression reads every couple of seconds.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2 mono small">
+        <span id="status-indicator" class="live-dot" aria-hidden="true"></span>
+        <span id="status-label" class="text-uppercase">Standby</span>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Camera feed</span>
+                <span class="text-muted">640 &times; 480 &middot; 0.5 fps</span>
+            </div>
+            <div class="card-body">
+                <div class="video-stage mb-3">
+                    <video id="video" width="640" height="480" autoplay playsinline></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex gap-2">
+                        <button id="startBtn" class="btn btn-primary">
+                            <i class="bi bi-play-fill me-1"></i> Start capture
+                        </button>
+                        <button id="stopBtn" class="btn btn-danger" disabled>
+                            <i class="bi bi-stop-fill me-1"></i> Stop
+                        </button>
+                    </div>
+                    <a href="{% url 'facial_emotion:history' %}" class="btn btn-secondary btn-sm">View history</a>
+                </div>
+
+                <div id="status-message" class="mt-3 mono small text-muted">Camera idle.</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <div class="card">
+            <div class="card-header">
+                <span>Current reading</span>
+            </div>
+            <div class="card-body">
+                <span class="eyebrow">Dominant expression</span>
+                <div id="emotion-result" class="emotion-readout">&mdash;</div>
+                <div id="confidence" class="mono small text-muted">Confidence: &mdash;</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Score breakdown</span>
+            </div>
+            <div class="card-body" id="all-emotions">
+                <p class="text-muted small mb-0">Start capture to populate emotion probabilities.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span>Capture notes</span>
+            </div>
+            <div class="card-body">
+                <ol class="small text-secondary mb-0 ps-3 d-flex flex-column gap-1">
+                    <li>Allow camera access when prompted.</li>
+                    <li>Keep your face centered with even lighting.</li>
+                    <li>Hold each expression for at least 2 seconds.</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const video = document.getElementById('video');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const emotionResult = document.getElementById('emotion-result');
+const confidenceText = document.getElementById('confidence');
+const allEmotionsDiv = document.getElementById('all-emotions');
+const statusIndicator = document.getElementById('status-indicator');
+const statusLabel = document.getElementById('status-label');
+const statusMessage = document.getElementById('status-message');
+
+let stream = null;
+let detecting = false;
+let detectionInterval = null;
+
+startBtn.addEventListener('click', async () => {
+    try {
+        statusMessage.textContent = 'Requesting camera access...';
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                width: { ideal: 640 },
+                height: { ideal: 480 },
+                facingMode: 'user'
+            }
+        });
+
+        video.srcObject = stream;
+        video.onloadedmetadata = () => {
+            video.play();
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            detecting = true;
+            statusIndicator.classList.add('active');
+            statusLabel.textContent = 'Live';
+            statusMessage.textContent = 'Camera active. Sampling frames...';
+
+            detectionInterval = setInterval(detectEmotion, 2000);
+        };
+    } catch (err) {
+        statusMessage.textContent = 'Camera error: ' + err.message;
+    }
+});
+
+stopBtn.addEventListener('click', stopDetection);
+
+function stopDetection() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    if (detectionInterval) {
+        clearInterval(detectionInterval);
+        detectionInterval = null;
+    }
+
+    detecting = false;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    statusIndicator.classList.remove('active');
+    statusLabel.textContent = 'Standby';
+
+    emotionResult.textContent = '\u2014';
+    emotionResult.style.color = 'var(--ink)';
+    confidenceText.textContent = 'Confidence: \u2014';
+    allEmotionsDiv.innerHTML = '<p class="text-muted small mb-0">Capture stopped.</p>';
+    statusMessage.textContent = 'Camera idle.';
+}
+
+async function detectEmotion() {
+    if (!detecting || video.readyState !== video.HAVE_ENOUGH_DATA) {
+        return;
+    }
+
+    try {
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const imageData = canvas.toDataURL('image/jpeg', 0.8);
+        statusMessage.textContent = 'Analyzing frame...';
+
+        const response = await fetch('/facial/api/detect/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ image: imageData })
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+            emotionResult.textContent = result.emotion.charAt(0).toUpperCase() + result.emotion.slice(1);
+            emotionResult.style.color = 'var(--accent)';
+            confidenceText.textContent = `Confidence: ${Number(result.confidence).toFixed(1)}%`;
+
+            let html = '';
+            const sortedEmotions = Object.entries(result.all_predictions)
+                .sort((a, b) => b[1] - a[1]);
+
+            for (const [emotion, score] of sortedEmotions) {
+                const percentage = Number(score).toFixed(1);
+                const barClass = emotion === result.emotion ? 'bg-success' : 'bg-secondary';
+                html += `
+                    <div class="emotion-bar">
+                        <div class="d-flex justify-content-between mono small">
+                            <span class="text-uppercase">${emotion}</span>
+                            <span>${percentage}%</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar ${barClass}"
+                                 role="progressbar"
+                                 style="width: ${percentage}%"
+                                 aria-valuenow="${percentage}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            allEmotionsDiv.innerHTML = html;
+            statusMessage.textContent = 'Updated from latest frame.';
+        } else {
+            emotionResult.textContent = 'No face';
+            emotionResult.style.color = 'var(--ink-muted)';
+            confidenceText.textContent = 'Confidence: \u2014';
+            allEmotionsDiv.innerHTML = `<p class="text-muted small mb-0">${result.message || 'Position your face inside the frame.'}</p>`;
+            statusMessage.textContent = result.message || 'No face detected.';
+        }
+    } catch (err) {
+        emotionResult.textContent = 'Error';
+        emotionResult.style.color = 'var(--status-err)';
+        confidenceText.textContent = 'Confidence: \u2014';
+        allEmotionsDiv.innerHTML = `<p class="small text-danger mb-0">${err.message}</p>`;
+        statusMessage.textContent = 'Request failed: ' + err.message;
+    }
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+window.addEventListener('beforeunload', stopDetection);
+</script>
+{% endblock %}

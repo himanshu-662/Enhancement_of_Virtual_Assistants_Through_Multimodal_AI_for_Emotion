@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Privacy Policy — EmotionReco{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="page-header">
+            <div>
+                <span class="eyebrow">Privacy</span>
+                <h1 class="page-title">Privacy policy</h1>
+                <p class="page-subtitle">Plain-English summary of what is stored and how you control it.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4 d-flex flex-column gap-3 text-secondary">
+                <div>
+                    <h5 class="text-dark">What we store</h5>
+                    <p class="mb-0">Your account info, emotion check-in results (label, confidence, timestamp), recommendation feedback, assistant messages, and any audio clips you choose to record or upload.</p>
+                </div>
+                <div>
+                    <h5 class="text-dark">Local processing</h5>
+                    <p class="mb-0">Face and voice emotion models run locally on this server. Only text sent to the Assistant uses Gemini when <code>GEMINI_API_KEY</code> is configured.</p>
+                </div>
+                <div>
+                    <h5 class="text-dark">Webcam frames</h5>
+                    <p class="mb-0">Frames sent during Face check are decoded in memory for classification and discarded immediately after scoring.</p>
+                </div>
+                <div>
+                    <h5 class="text-dark">Your controls</h5>
+                    <p class="mb-0">Any logged-in user can export their history as CSV, remove saved audio files from disk, or permanently clear all personal records from <a href="{% url 'user_dashboard:privacy' %}">Privacy &amp; export</a>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

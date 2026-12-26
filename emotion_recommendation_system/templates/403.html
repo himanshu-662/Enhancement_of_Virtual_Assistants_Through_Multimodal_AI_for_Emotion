@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Access denied — EmotionReco{% endblock %}
+{% block content %}
+<div class="auth-shell text-center py-4">
+    <p class="eyebrow mb-2">403</p>
+    <h1 class="auth-title mb-2">Access denied</h1>
+    <p class="text-secondary mb-4">You don't have permission to view this page.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Go home</a>
+</div>
+{% endblock %}

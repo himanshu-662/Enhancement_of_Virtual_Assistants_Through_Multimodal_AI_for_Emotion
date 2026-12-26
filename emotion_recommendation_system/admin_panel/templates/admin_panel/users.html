@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Users — EmotionReco Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1 class="page-title">User Management</h1>
+        <p class="page-subtitle">Search, filter, and inspect registered accounts.</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="mono small text-muted">{{ total_users }} total</span>
+        <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-secondary btn-sm">Overview</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="searchInput" class="form-label">Search</label>
+                <input type="text" class="form-control" id="searchInput" placeholder="Username or email">
+            </div>
+            <div class="col-md-3">
+                <label for="statusFilter" class="form-label">Status</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="all">All accounts</option>
+                    <option value="active">Active only</option>
+                    <option value="inactive">Inactive only</option>
+                    <option value="staff">Staff only</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="sortBy" class="form-label">Sort by</label>
+                <select class="form-select" id="sortBy">
+                    <option value="recent">Most recent</option>
+                    <option value="active">Most active</option>
+                    <option value="name">Name (A–Z)</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover" id="usersTable">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Facial</th>
+                    <th>Voice</th>
+                    <th>Feedback</th>
+                    <th>Last login</th>
+                </tr>
+            </thead>
+            <tbody id="usersTableBody">
+                {% for data in user_data %}
+                <tr class="user-row"
+                    data-username="{{ data.user.username|lower }}"
+                    data-email="{{ data.user.email|default:''|lower }}"
+                    data-active="{{ data.is_active|yesno:'true,false' }}"
+                    data-staff="{{ data.user.is_staff|yesno:'true,false' }}"
+                    data-activity="{{ data.total_activity }}"
+                    data-joined="{{ data.user.date_joined|date:'U' }}">
+                    <td class="fw-medium">{{ data.user.username }}</td>
+                    <td class="mono small text-muted">{{ data.user.email|default:"—" }}</td>
+                    <td>
+                        {% if data.user.is_superuser %}
+                            <span class="badge bg-warning">Superuser</span>
+                        {% elif data.user.is_staff %}
+                            <span class="badge bg-secondary">Staff</span>
+                        {% else %}
+                            <span class="badge bg-secondary">User</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if data.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="mono small">{{ data.facial_count }}</td>
+                    <td class="mono small">{{ data.voice_count }}</td>
+                    <td class="mono small">{{ data.feedback_count }}</td>
+                    <td class="mono small text-muted">{{ data.last_login|date:"Y-m-d H:i"|default:"Never" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No registered users found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const searchInput = document.getElementById('searchInput');
+const statusFilter = document.getElementById('statusFilter');
+const sortBy = document.getElementById('sortBy');
+const tbody = document.getElementById('usersTableBody');
+
+function applyUserFilters() {
+    const query = (searchInput.value || '').toLowerCase().trim();
+    const status = statusFilter.value;
+    const rows = Array.from(tbody.querySelectorAll('.user-row'));
+
+    rows.forEach(row => {
+        const matchesQuery = !query || row.dataset.username.includes(query) || row.dataset.email.includes(query);
+        let matchesStatus = true;
+        if (status === 'active') matchesStatus = row.dataset.active === 'true';
+        else if (status === 'inactive') matchesStatus = row.dataset.active === 'false';
+        else if (status === 'staff') matchesStatus = row.dataset.staff === 'true';
+        row.style.display = (matchesQuery && matchesStatus) ? '' : 'none';
+    });
+
+    const sort = sortBy.value;
+    rows.sort((a, b) => {
+        if (sort === 'active') return Number(b.dataset.activity) - Number(a.dataset.activity);
+        if (sort === 'name') return a.dataset.username.localeCompare(b.dataset.username);
+        return Number(b.dataset.joined) - Number(a.dataset.joined);
+    });
+    rows.forEach(row => tbody.appendChild(row));
+}
+
+[searchInput, statusFilter, sortBy].forEach(el => {
+    if (el) el.addEventListener('input', applyUserFilters);
+    if (el) el.addEventListener('change', applyUserFilters);
+});
+</script>
+{% endblock %}

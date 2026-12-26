@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}About — EmotionReco{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="page-header">
+            <div>
+                <span class="eyebrow">About</span>
+                <h1 class="page-title">How EmotionReco works</h1>
+                <p class="page-subtitle">A calm, local-first workspace for checking in with your face and voice.</p>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-body p-4">
+                <h5 class="mb-2">Face check</h5>
+                <p class="text-secondary mb-4">Your camera crops the primary face locally using OpenCV (with MTCNN fallback), balances uneven lighting, and classifies seven expressions with a Vision Transformer (<code>trpakov/vit-face-expression</code>) and horizontal-flip averaging. Webcam frames are never saved to disk by default.</p>
+
+                <h5 class="mb-2">Voice check</h5>
+                <p class="text-secondary mb-4">Audio clips are analyzed locally with <code>wav2vec2</code> (<code>ehcalabres/wav2vec2-lg-xlsr-en-speech-emotion-recognition</code>) directly from vocal tone and prosody — no third-party speech API required.</p>
+
+                <h5 class="mb-2">Combined mood &amp; assistant</h5>
+                <p class="text-secondary mb-0">Recent facial and voice check-ins are combined with confidence weighting and recency decay to show your fused mood, surface gentle suggestions, and guide the assistant's tone.</p>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-sm">Create account</a>
+            <a href="{% url 'privacy_policy' %}" class="btn btn-secondary btn-sm">Privacy policy</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
